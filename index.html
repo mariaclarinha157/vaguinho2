@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torre de Controle - Radar Aeroespacial</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>📡 Sistema de Radar Aeroespacial</h1>
+        <p>Base Operacional: <span id="nome-aeroporto" style="color: #fff; font-weight: bold;">Carregando...</span></p>
+    </header>
+
+    <div class="container">
+        
+        <div class="space-y">
+            <div class="panel" style="margin-bottom: 20px;">
+                <h2>[+] Registrar Nova Aeronave</h2>
+                <div class="form-group">
+                    <label for="codigo-voo">Código do Voo:</label>
+                    <input type="text" id="codigo-voo">
+                </div>
+                <div class="form-group">
+                    <label for="destino-voo">Cidade de Destino:</label>
+                    <input type="text" id="destino-voo" >
+                </div>
+                <button onclick="controladorAdicionarVoo()">Inserir no Radar</button>
+            </div>
+
+            <div class="panel">
+                <h2>🔎 Localizar Voo no Espaço Aéreo</h2>
+                <div class="form-group">
+                    <label for="busca-codigo">Digite o Código do Voo:</label>
+                    <input type="text" id="busca-codigo" >
+                </div>
+                <button onclick="controladorBuscarVoo()" style="border-color: var(--accent-blue); color: var(--accent-blue);">Rastrear Código</button>
+                
+                <div id="resultado-busca" class="search-result"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>🖥️ Monitor do Radar (Composição de Objetos)</h2>
+            <table class="radar-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Destino</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-radar-corpo">
+                    </tbody>
+            </table>
+
+            <h2 style="margin-top: 30px;">📜 Log do Sistema da Torre</h2>
+            <div id="terminal-log" class="terminal-log">
+                [SISTEMA] Inicializando subsistemas do radar...<br>
+                [SISTEMA] Conexão com os servidores estabelecida localmente.<br>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. Classe Voo (Representação da Entidade)
+        class Voo {
+            constructor(codigo, destino) {
+                this.codigo = codigo.toUpperCase();
+                this.destino = destino;
+                this.status = "No Solo";
+            }
+        }
+
+        // 2. Classe Aeroporto (Agregação/Composição de múltiplos voos)
+        class Aeroporto {
+            constructor(nomeDaBase) {
+                this.nome = nomeDaBase;
+                this.listaDeVoos = [];
+            }
+
+            // DESAFIO 1: Inserindo o objeto voo na lista usando .push()
+            adicionarVooNoRadar(novoVoo) {
+                this.listaDeVoos.push(novoVoo);
+                logNoTerminal(`[RADAR] Aeronave ${novoVoo.codigo} com destino a ${novoVoo.destino} foi captada no setor.`);
+            }
+
+            // DESAFIO 2: Buscando objeto específico usando .find()
+            buscarVoo(codigoProcurado) {
+                let codigoLimpo = codigoProcurado.toUpperCase();
+                // O método .find() varre o array retornando o primeiro objeto correspondente
+                return this.listaDeVoos.find(v => v.codigo === codigoLimpo);
+            }
+        }
+
+        // --- INSTANCIAÇÃO E CONTROLE DA INTERFACE (DOM) ---
+
+        // Criando o nosso aeroporto central (Afonso Pena)
+        const meuAeroporto = new Aeroporto("Afonso Pena (CWB)");
+        document.getElementById("nome-aeroporto").innerText = meuAeroporto.nome;
+
+        // Inserindo dados iniciais de teste (Cenário do main.js original)
+        meuAeroporto.adicionarVooNoRadar(new Voo("G3-100", "São Paulo"));
+        meuAeroporto.adicionarVooNoRadar(new Voo("LA-200", "Rio de Janeiro"));
+        atualizarTabelaRadar();
+
+        // Função para atualizar visualmente a tabela na tela
+        function atualizarTabelaRadar() {
+            const corpoTabela = document.getElementById("tabela-radar-corpo");
+            corpoTabela.innerHTML = ""; // Limpa a tabela anterior
+
+            if(meuAeroporto.listaDeVoos.length === 0) {
+                corpoTabela.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#8b949e;">Nenhum voo no quadrante.</td></tr>`;
+                return;
+            }
+
+            meuAeroporto.listaDeVoos.forEach(voo => {
+                const linha = document.createElement("tr");
+                linha.innerHTML = `
+                    <td style="color: var(--accent-green); font-weight: bold;">${voo.codigo}</td>
+                    <td>${voo.destino}</td>
+                    <td><span class="status-badge">${voo.status}</span></td>
+                `;
+                corpoTabela.appendChild(linha);
+            });
+        }
+
+        // Função auxiliar para escrever logs estilo terminal de comandos
+        function logNoTerminal(mensagem) {
+            const logBox = document.getElementById("terminal-log");
+            logBox.innerHTML += `${mensagem}<br>`;
+            logBox.scrollTop = logBox.scrollHeight; // Auto-scroll para o final
+        }
+
+        // Ação do Botão Adicionar
+        function controladorAdicionarVoo() {
+            const inputCodigo = document.getElementById("codigo-voo");
+            const inputDestino = document.getElementById("destino-voo");
+
+            if (!inputCodigo.value || !inputDestino.value) {
+                alert("Por favor, preencha todos os dados da aeronave!");
+                return;
+            }
+
+            // Cria a nova instância do objeto Voo
+            const novoVoo = new Voo(inputCodigo.value, inputDestino.value);
+            
+            // Adiciona no sistema de composição da classe Aeroporto
+            meuAeroporto.adicionarVooNoRadar(novoVoo);
+            
+            // Atualiza a interface
+            atualizarTabelaRadar();
+
+            // Limpa os campos
+            inputCodigo.value = "";
+            inputDestino.value = "";
+        }
+
+        // Ação do Botão Buscar
+        function controladorBuscarVoo() {
+            const codigoBusca = document.getElementById("busca-codigo").value;
+            const painelResultado = document.getElementById("resultado-busca");
+
+            if (!codigoBusca) {
+                alert("Digite um código para buscar!");
+                return;
+            }
+
+            // Executa a busca estruturada na classe
+            const vooAchado = meuAeroporto.buscarVoo(codigoBusca);
+
+            painelResultado.style.display = "block";
+
+            if (vooAchado) {
+                painelResultado.style.borderColor = "var(--accent-green)";
+                painelResultado.innerHTML = `
+                    <strong style="color: var(--accent-green);">✈️ VOO LOCALIZADO:</strong><br>
+                    <strong>Código:</strong> ${vooAchado.codigo}<br>
+                    <strong>Destino:</strong> ${vooAchado.destino}<br>
+                    <strong>Status Atual:</strong> ${vooAchado.status}
+                `;
+                logNoTerminal(`[BUSCA] Código ${codigoBusca.toUpperCase()} localizado com sucesso.`);
+            } else {
+                painelResultado.style.borderColor = "var(--alert-red)";
+                painelResultado.innerHTML = `
+                    <strong style="color: var(--alert-red);">⚠️ RASTREAMENTO FALHOU:</strong><br>
+                    O voo "${codigoBusca.toUpperCase()}" não consta nos registros de aproximação.
+                `;
+                logNoTerminal(`[ALERTA] Varredura falhou para o código: ${codigoBusca.toUpperCase()}.`);
+            }
+        }
+    </script>
+</body>
+</html>
